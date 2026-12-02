@@ -10,11 +10,11 @@ from jobalerts.models import Job
 def restore_job(store, code: str) -> str:
     """Finds the job by its digest code, re-sends it to #maybe, and returns a reply message."""
     code = code.strip().lstrip("#").lower()
-    since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
     matches = [row for row in store.decisions_since(since, ("drop", "digest"))
                if short_code(row["job_key"]) == code]
     if not matches:
-        return f"No filtered job with code #{code} in the last 7 days."
+        return f"No filtered job with code #{code} in the last 30 days."
     row = matches[0]
     source, _, job_id = row["job_key"].split(":", 2)
     job = Job(source=source, company=row["company"], job_id=job_id, title=row["title"],
