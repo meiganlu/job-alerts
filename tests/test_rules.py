@@ -98,3 +98,39 @@ def test_early_career_wording_in_posting_goes_to_apply_now():
 def test_benefits_for_temporary_staff_is_not_a_part_time_job():
     text = "Benefits Offered Temporary/Contractors:\nEligible for benefit programs through partner agencies."
     assert classify(job(description=text)).channel == "maybe"
+
+
+
+def test_en_dash_ranges_read_as_ranges():
+    # Real postings from the digest that were wrongly dropped as "3+ years"
+    assert classify(job(description="- About 1–3 years building web applications or internal tools with Python.")
+                    ).channel == "maybe"
+    assert classify(job(description="1–3 years of experience in data analytics or a related field.")).channel == "maybe"
+    assert classify(job(description="At least 3-10+ years working with Go, Python, or Java.")).channel == "drop"
+
+
+def test_level_and_degree_false_matches_from_the_digest():
+    for text in ("We're hiring this role at either the Associate or Senior level.",
+                 "Support tasks assigned to Senior level admins.",
+                 "Forward Deployed Engineer (Multiple Levels). Mid-level: own customer deployments.",
+                 "A Research Scientist title or PhD is not required.",
+                 "Advanced education may be considered in lieu of required experience (a Master's degree may substitute)."):
+        assert classify(job(description=text)).channel == "maybe", text
+    assert classify(job(description="This is a mid-level role.")).channel == "digest"
+
+
+def test_part_time_false_matches_from_the_digest():
+    for text in ("Individuals with temporary visas are not eligible.",
+                 "*Do not apply to fixed term and temporary roles",
+                 "Develop product concepts for seasonal collections."):
+        assert classify(job(description=text)).channel == "maybe", text
+    assert classify(job(description="This is a part-time consulting opportunity.")).channel == "digest"
+    assert classify(job(description="This is a temporary position.")).channel == "digest"
+
+
+
+def test_clearance_heading_and_public_trust_are_not_active_clearances():
+    for text in ("Clearance Requirements:\nMust be able to obtain a Secret clearance.",
+                 "This role requires a Public Trust clearance."):
+        assert classify(job(description=text)).channel == "maybe", text
+    assert classify(job(description="Clearance Requirements:\nActive Secret clearance required.")).channel == "digest"

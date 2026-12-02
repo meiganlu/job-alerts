@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from jobalerts import config
 from jobalerts.decide import RULES, Decision
+from jobalerts.filters import _is_us
 from jobalerts.models import Job
 from jobalerts.precheck import is_preferred, min_years
 from jobalerts.text import trim_boilerplate
@@ -24,15 +25,23 @@ GRADUATION = str(RULES["graduation"])  # "2025-06"
 MAX_YEARS = RULES["max_years_required"]  # 2
 _MONTH = re.compile(r"^\d{4}-\d{2}$")
 # A field list that includes any of these still fits a CS degree, whatever the model says
-_CS_FRIENDLY = re.compile(r"computer|software|related|technical|equivalent|stem|quantitative", re.IGNORECASE)
+_CS_FRIENDLY = re.compile(r"computer|software|related|technical|equivalent|stem|quantitative|"
+                          r"engineering discipline|degree in engineering|any engineering", re.IGNORECASE)
+_DEADLINE_ONLY = re.compile(r"\b(no later than|by|before|prior to)\b", re.IGNORECASE)
+_WINDOW = re.compile(r"\b(between|from|after|class of|\d{4}\s*[-–]\s*\d{4})\b", re.IGNORECASE)
+# A level finding must name a level or a time span; "Experience shipping products" isn't a level
+_LEVEL_EVIDENCE = re.compile(r"mid|senior|s[eê]nior|\bsr\b|staff|principal|lead|experienced|several years|"
+                             r"\d+\s*\+?\s*(years?|months)", re.IGNORECASE)
 
 SYSTEM = f"""You review a job posting for one candidate and report facts.
 For every fact, copy a quote from the posting word for word (under 25 words). Use "" if the posting doesn't say.
 Candidate: BS in Computer Science, graduated {GRADUATION}; no graduate degree; in the US; no security clearance.
 - years_quote: the sentence giving the minimum years of professional experience REQUIRED (not preferred).
 - seniority: level of THIS role, not teammates. "entry" for new grad/junior/early career; "mid" or "senior"
-  only when the posting says so; otherwise "unclear".
-- grad_start / grad_end: only if applicants must graduate within a window. Format YYYY-MM.
+  only when the posting names the level ("mid-level", "Senior") or a time span; general wording like
+  "experience shipping products" is not a level. Otherwise "unclear".
+- grad_start / grad_end: only if applicants must graduate within a window. Format YYYY-MM. A deadline like
+  "graduated by / no later than December 2026" is only a grad_end; leave grad_start empty.
 - degree_required: minimum degree REQUIRED. "bachelors_or_none" if a Bachelor's or equivalent experience is accepted.
 - clearance: "active_required" only if the candidate must already hold one; "obtainable" if they can get one after hire.
 - outside_us: true if the job must be done from outside the United States, including when its Location is a
@@ -119,13 +128,22 @@ def find_blocker(report: Report, job: Job) -> tuple[str, str] | None:
     # The model often adds the country ("Milan" → "Milan, Italy"); accept a quote containing the job's location
     location_ok = verified(report.location_quote) or (
         bool(location) and "remote" not in location and location in _norm(report.location_quote))
+    # "no later than Dec 2026" / "by Feb 2027" only sets a latest date; ignore any start the model added
+    grad_start = report.grad_start
+    if _DEADLINE_ONLY.search(report.grad_quote) and not _WINDOW.search(report.grad_quote):
+        grad_start = None
+    # A level backed only by years counts only past your limit ("2-7 years" is within it)
+    level_years = min_years(report.seniority_quote)
+    level_ok = _LEVEL_EVIDENCE.search(report.seniority_quote) and (level_years is None or level_years > MAX_YEARS)
     checks = [
-        (report.seniority in ("mid", "senior"), report.seniority_quote, f"{report.seniority}-level role"),
-        (not _in_window(report.grad_start, report.grad_end), report.grad_quote,
+        (report.seniority in ("mid", "senior") and level_ok,
+         report.seniority_quote, f"{report.seniority}-level role"),
+        (not _in_window(grad_start, report.grad_end), report.grad_quote,
          f"graduation window excludes {GRADUATION}"),
         (report.degree_required != "bachelors_or_none", report.degree_quote, "graduate degree required"),
         (report.clearance == "active_required", report.clearance_quote, "active clearance required"),
-        (report.outside_us and location_ok,
+        # Never block a job with any US location ("New York; Montréal" or "Needham, MA or London")
+        (report.outside_us and location_ok and not _is_us(job.location) and not _is_us(report.location_quote),
          report.location_quote if verified(report.location_quote) else job.location, "outside the US"),
         (report.not_software, report.duty_quote, "not a software role"),
         (report.field_excludes_cs and not _CS_FRIENDLY.search(report.field_quote), report.field_quote,

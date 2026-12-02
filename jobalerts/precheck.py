@@ -7,8 +7,9 @@ _NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
                  "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15}
 _WORD_NUMBER = re.compile(r"\b(" + "|".join(_NUMBER_WORDS) + r")\b", re.IGNORECASE)
 _PAREN_REPEAT = re.compile(r"(\d+)\s*\(\s*\d+\s*\)")  # "5 (5)" → "5"
-_YEARS = re.compile(r"(\d{1,2})\s*(?:\+|-?\s*plus|-\s*\d{1,2}|to\s+\d{1,2})?\s*(?:or more\s+)?years?",
+_YEARS = re.compile(r"(\d{1,2})\s*(?:\+|-?\s*plus|-\s*\d{1,2}\+?|to\s+\d{1,2}\+?)?\s*(?:or more\s+)?years?",
                     re.IGNORECASE)
+_DASHES = re.compile(r"[\u2010-\u2015\u2212]")  # en dash, em dash, minus… → "-"
 _SOFT = re.compile(r"prefer|nice to have|bonus|ideal|a plus|desired", re.IGNORECASE)
 _SOFT_WHOLE = re.compile(r"\bpreferred\b|nice to have|bonus|a plus|desired", re.IGNORECASE)
 _HARD = re.compile(r"minimum|at least|required|must", re.IGNORECASE)
@@ -26,7 +27,8 @@ _ABOUT_CANDIDATE = re.compile(r"\b(you|your|candidates?|applicants?|requir\w*|mi
 
 
 def normalize_numbers(text: str) -> str:
-    """'five (5) years' → '5 years', 'three years' → '3 years'."""
+    """'five (5) years' → '5 years', 'three years' → '3 years', '1–3 years' → '1-3 years'."""
+    text = _DASHES.sub("-", text)  # "1–3 years" (en dash) must read as a range, not "3 years"
     text = _WORD_NUMBER.sub(lambda match: str(_NUMBER_WORDS[match.group(1).lower()]), text)
     return _PAREN_REPEAT.sub(r"\1", text)
 
@@ -77,7 +79,10 @@ def _required_years(sentence: str, matches: list) -> int:
     ("BS and 3 years, or MS and 1 year" → 1). Otherwise the first number is the main
     requirement ("4 years…, including 2 years supporting executives" → 4)."""
     numbers = [int(match.group(1)) for match in matches]
-    if re.search(r"\bor\b", sentence[matches[0].start():], re.IGNORECASE):
+    # "or" counts only right before another years number ("…, or MS and 1 year"), not
+    # inside a list of fields ("5+ years in QA automation or SDET roles, including 2-3 years…")
+    if re.search(r"\bor\b[^.;]{0,20}?\d+\s*\+?\s*(?:-\s*\d+\s*\+?\s*)?years?", sentence[matches[0].start():],
+                 re.IGNORECASE):
         return min(numbers)
     return numbers[0]
 

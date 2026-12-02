@@ -8,7 +8,8 @@ from jobalerts.models import Job
 POSTING = ("Requirements\n- 3+ years building backend services\n- Python and SQL\n"
            "Open to candidates graduating between December 2025 and August 2026.\n"
            "- BS in Mechanical or Electrical Engineering required\n"
-           "- BS in Computer Science or related field")
+           "- BS in Computer Science or related field\n"
+           "- Bachelor's degree in an engineering discipline")
 
 
 class FakeStore:
@@ -128,3 +129,51 @@ def test_non_software_job_goes_to_digest():
     decision = llmcheck.second_opinion(environmental, Decision(channel="apply_now", tags=[], reason="rules"),
                                        FakeStore(), FakeClient(report))
     assert decision.channel == "digest"
+
+
+
+def test_us_locations_are_never_blocked_as_outside_us():
+    for location, quote in (("New York", "New York"),
+                            ("New York, NY; Montréal, Quebec, Canada", "Montréal, Quebec, Canada"),
+                            ("Needham, Massachusetts (US) or Battersea, London (UK)", "Battersea, London (UK)")):
+        us_job = Job(source="ashby", company="clera", job_id="9", title="Software Engineer",
+                     location=location, url="https://example.com/9", description="Build things.")
+        decision = llmcheck.second_opinion(us_job, Decision(channel="maybe", tags=[], reason="rules"), FakeStore(),
+                                           FakeClient({"outside_us": True, "location_quote": quote}))
+        assert decision.channel == "maybe", location
+
+
+def test_level_needs_a_level_word_or_time_span():
+    vague = Job(source="ashby", company="x", job_id="8", title="Product Engineer", location="Remote US",
+                url="https://example.com/8", description="Experience shipping software products end to end.")
+    decision = llmcheck.second_opinion(vague, Decision(channel="maybe", tags=[], reason="rules"), FakeStore(),
+                                       FakeClient({"seniority": "mid",
+                                                   "seniority_quote": "Experience shipping software products end to end"}))
+    assert decision.channel == "maybe"
+
+
+def test_generic_engineering_degree_fits_cs():
+    decision, _ = check({"field_excludes_cs": True, "field_quote": "Bachelor's degree in an engineering discipline"})
+    assert decision.channel == "maybe"
+
+
+
+def test_graduation_deadline_is_not_a_window():
+    posting = Job(source="greenhouse", company="Koddi", job_id="7", title="Associate Software Engineer",
+                  location="Fort Worth, TX", url="https://example.com/7",
+                  description="Graduation/Bootcamp completion date no later than December 2026.")
+    report = {"grad_start": "2026-01", "grad_end": "2026-12",
+              "grad_quote": "Graduation/Bootcamp completion date no later than December 2026"}
+    decision = llmcheck.second_opinion(posting, Decision(channel="apply_now", tags=[], reason="rules"),
+                                       FakeStore(), FakeClient(report))
+    assert decision.channel == "apply_now"
+
+
+def test_level_from_years_within_your_limit_is_not_a_blocker():
+    posting = Job(source="ashby", company="neon-health", job_id="6", title="Software Engineer",
+                  location="Remote US", url="https://example.com/6",
+                  description="We're looking for engineers with 2-7 years of experience.")
+    report = {"seniority": "mid", "seniority_quote": "We're looking for engineers with 2-7 years of experience"}
+    decision = llmcheck.second_opinion(posting, Decision(channel="maybe", tags=[], reason="rules"),
+                                       FakeStore(), FakeClient(report))
+    assert decision.channel == "maybe"

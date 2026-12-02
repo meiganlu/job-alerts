@@ -13,10 +13,17 @@ _CLEARANCE_TERM = re.compile(r"\b(clearance|ts/sci|top secret|polygraph)\b", re.
 _HOLD_WORD = re.compile(r"\b(active|current\w*|existing|hold\w*|possess\w*|have|has|requir\w*|must)\b|clearance:",
                         re.IGNORECASE)
 _OBTAIN_WORD = re.compile(r"\b(obtain\w*|eligib\w*|acquire|sponsor\w*|willing|able to get)\b", re.IGNORECASE)
+# "Clearance Requirements:" alone is a heading; the line under it decides
+_HEADING_ONLY = re.compile(r"^[\w\s/&-]{0,40}:$")
+_PUBLIC_TRUST = re.compile(r"\bpublic trust\b", re.IGNORECASE)  # a background check, not a security clearance
 _NEGATION = re.compile(r"\b(no|not|without|never)\b", re.IGNORECASE)
 _OBTAIN_CLEARANCE = re.compile(
     r"\b(obtain|eligible|eligibility)\b[^.\n]{0,40}\bclearance\b", re.IGNORECASE)
-_NOT_FULL_TIME = re.compile(r"\b(part[- ]time|freelance\w*|temporary|seasonal)\b", re.IGNORECASE)
+# "temporary"/"seasonal" only about the job itself (not "temporary visas" or "seasonal collections")
+_NOT_FULL_TIME = re.compile(
+    r"\b(part[- ]time|freelance\w*|(temporary|seasonal|fixed[- ]term)\s+(?:[\w-]+\s+){0,2}(role|position|job|assignment|"
+    r"contract|employment|opportunity))\b", re.IGNORECASE)
+_DONT_APPLY = re.compile(r"\bdo not apply\b", re.IGNORECASE)
 _FULL_TIME = re.compile(r"\bfull[- ]time\b", re.IGNORECASE)
 _BENEFITS = re.compile(r"\b(benefits?|employees|eligible)\b", re.IGNORECASE)  # "Benefits for temporary employees"
 # The posting itself says the role is early-career ("0-2 years…; entry-level candidate")
@@ -26,12 +33,17 @@ _EARLY_WORDING = re.compile(
 _MENTOR = re.compile(r"\b(mentor\w*|coach\w*|onboard\w*)\b", re.IGNORECASE)  # "you'll mentor new grads"
 _GRAD_DEGREE = re.compile(r"\b(master'?s|m\.s\.|ph\.?d|doctorate)", re.IGNORECASE)
 _UNDERGRAD = re.compile(r"\b(bachelor'?s|b\.s\.|b\.a\.|undergraduate|equivalent)", re.IGNORECASE)
+_SUBSTITUTE = re.compile(r"\b(in lieu|substitut\w*|instead of)\b", re.IGNORECASE)  # "a Master's may substitute"
 _REQUIRED_WORD = re.compile(r"\b(required|requires?|must|minimum)\b", re.IGNORECASE)
 # The role's own level, not teammates': "a mid-level engineer" counts, "senior-level engineers" doesn't
 _LEVEL_WORDING = re.compile(
     r"\b(mid[- ]level|senior[- ]level|mid[- ]senior)\b"
-    r"(?!\s+(?:\w+\s+)?(?:engineers|developers|colleagues|teammates|peers|mentors|leaders|staff))",
+    r"(?!\s+(?:\w+\s+)?(?:engineers|developers|colleagues|teammates|peers|mentors|leaders|staff|admins|"
+    r"managers|stakeholders|executives|clients))",
     re.IGNORECASE)
+# The posting is open to more than one level ("Associate or Senior level", "Multiple Levels")
+_OPEN_LEVELS = re.compile(r"\b(associate|junior|entry[- ]level|new grad\w*|early[- ]career|multiple levels|"
+                          r"any level|all levels|either)\b", re.IGNORECASE)
 _ALWAYS_MAYBE = [phrase.lower() for phrase in CRITERIA["decision"].get("always_maybe_titles", [])]
 
 # Technology names: display spelling by lowercase name, plus aliases
@@ -69,7 +81,8 @@ def active_clearance(text: str) -> str | None:
     """A sentence requiring an active clearance, unless it says the candidate can obtain one."""
     for sentence, soft in sentences(text):
         if (not soft and _CLEARANCE_TERM.search(sentence) and _HOLD_WORD.search(sentence)
-                and not _OBTAIN_WORD.search(sentence) and not _NEGATION.search(sentence)):
+                and not _OBTAIN_WORD.search(sentence) and not _NEGATION.search(sentence)
+                and not _HEADING_ONLY.match(sentence.strip()) and not _PUBLIC_TRUST.search(sentence)):
             return sentence[:200]
     return None
 
@@ -78,7 +91,7 @@ def not_full_time(text: str) -> str | None:
     """A sentence saying the job is part-time, freelance, or temporary (and not also full-time)."""
     for sentence, _ in sentences(text):
         if (_NOT_FULL_TIME.search(sentence) and not _FULL_TIME.search(sentence)
-                and not _BENEFITS.search(sentence)):
+                and not _BENEFITS.search(sentence) and not _DONT_APPLY.search(sentence)):
             return sentence[:200]
     return None
 
@@ -93,6 +106,9 @@ def early_career_wording(text: str) -> str | None:
 
 
 def level_wording(text: str) -> str | None:
+    """'This is a mid-level role', unless the posting is also open to a junior level."""
+    if _OPEN_LEVELS.search(text):
+        return None
     return _snippet(_LEVEL_WORDING, text)
 
 
@@ -100,7 +116,8 @@ def graduate_degree_required(text: str) -> str | None:
     """A required Master's/PhD with no Bachelor's or 'equivalent' alternative in the same sentence."""
     for sentence, soft in sentences(text):
         if (not soft and _GRAD_DEGREE.search(sentence) and _REQUIRED_WORD.search(sentence)
-                and not _UNDERGRAD.search(sentence)):
+                and not _UNDERGRAD.search(sentence) and not _NEGATION.search(sentence)
+                and not _SUBSTITUTE.search(sentence)):
             return sentence[:200]
     return None
 

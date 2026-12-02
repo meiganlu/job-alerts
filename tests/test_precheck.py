@@ -53,3 +53,12 @@ def test_including_a_smaller_number_still_requires_the_first():
             "and Director level executives within the tech industry.")
     assert obvious_years_required(text)[0] == 4
     assert obvious_years_required("- 3+ years of experience with Python and 2+ years with AWS")[0] == 3
+
+
+
+def test_or_between_fields_is_not_an_alternative():
+    text = ("- 5+ years of experience in QA automation or SDET roles, including at least 2–3 years "
+            "designing test automation frameworks")
+    assert obvious_years_required(text)[0] == 5
+    assert obvious_years_required("- 2-3+ years of experience as an ML engineer") is None
+    assert obvious_years_required("- Bachelor's and 3 years of experience, or Master's and 1 year of experience") is None
