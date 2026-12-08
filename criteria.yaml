@@ -6,8 +6,18 @@ title_allow:
   - distributed systems engineer
   - embedded systems engineer
   - software systems engineer
+  # "manager" titles that are entry-level or individual-contributor roles
+  - technical account manager
+  - associate project manager
+  - assistant project manager
+  - junior project manager
+  - technical project manager
+  - technical program manager
+  - project manager
+  - program manager
 
 title_include:
+  # software engineering
   - engineer
   - engineering
   - developer
@@ -16,14 +26,60 @@ title_include:
   - full-stack
   - swe
   - sde
+  # QA / test
   - sdet
   - qa
   - quality assurance
   - tester
   - test automation
-
+  # customer-facing tech
+  - technical account manager
+  - technical support
+  - implementation consultant
+  - implementation specialist
+  - technology consultant
+  # analyst
+  - business systems analyst
+  - business analyst
+  - systems analyst
+  - it analyst
+  - data analyst
+  - operations analyst
+  - implementation analyst
+  - applications analyst
+  - application analyst
+  - technology analyst
+  - program analyst
+  - reporting analyst
+  - qa analyst
+  - analyst
+  - bsa
+  - analytics
+  - data scientist
+  - solutions consultant
+  - deployment strategist
+  - systems administrator
+  - it associate
+  - lims
+  - rotational
+  - technology solutions
+  - program support
+  - program planner
+  # project coordination
+  - project coordinator
+  - program coordinator
+  - associate project manager
+  - assistant project manager
+  - junior project manager
+  - project analyst
+  - pmo analyst
+  - strategy & operations
+  - strategy and operations
+  - operations associate
+  - strategy
+  - operations
+  - coordinator
 title_exclude:
-  # clearly senior
   - iii
   - iv
   - senior
@@ -41,58 +97,29 @@ title_exclude:
   - ios
   - android
   - mobile
-  # internships
   - intern
   - internship
   - co-op
-  # engineering, but not software
-  - sales engineer
-  - solutions engineer
-  - solution engineer
-  - field engineer
   - mechanical
   - civil
   - chemical
   - structural
-  # security specialist roles (SWE on security teams still passes)
   - security engineer
   - corpsec
-  # hardware, construction, and IT disciplines
   - electrical
-  - manufacturing
-  - project engineer
+  - manufacturing engineer
   - chief engineer
   - network engineer
-  - quality engineer
   - hardware engineer
   - propulsion
   - avionics
   - rf
   - process engineer
-  # support and sales-adjacent
-  - technical support
-  - support engineer
   - gtm
-  # miscellaneous
   - technician
   - controls engineer
   - gnc
-  - systems engineer
-  - system engineer
   - legal engineer
-  # not engineering jobs, even with "Engineering" in the title ("Recruiter, Engineering")
-  - administrative
-  - assistant
-  - business partner
-  - coordinator
-  - recruiter
-  - recruiting
-  - sourcer
-  - talent
-  - executive
-  - writer
-  - marketing
-  - designer
   # other engineering disciplines (not software)
   - environmental engineer
   - geotechnical engineer
@@ -101,12 +128,37 @@ title_exclude:
   - nuclear engineer
   - aerospace engineer
   - materials engineer
-  - industrial engineer
   - mining engineer
   - facilities engineer
-  - construction
   - hvac
   - geologist
+  # data and ML specialties (not a match for a software engineering background)
+  - data engineer
+  - data engineering
+  - machine learning engineer
+  - ml engineer
+  - mlops
+  # not in your job groups, even with "Engineering" in the title
+  - administrative
+  - executive assistant
+  - business partner
+  - recruiter
+  - recruiting
+  - sourcer
+  - talent
+  - executive
+  - writer
+  - marketing
+  - designer
+  # analyst kinds outside your groups
+  - financial analyst
+  - credit analyst
+  - investment
+  - security analyst
+  - soc analyst
+  - tax
+  - accounting
+  - legal
 
 us_markers: [united states, usa, us, u.s., americas, north america,
   alabama, alaska, arizona, arkansas, california, colorado, connecticut,

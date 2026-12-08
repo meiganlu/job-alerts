@@ -41,7 +41,8 @@ Candidate: BS in Computer Science, graduated {GRADUATION}; no graduate degree; i
   only when the posting names the level ("mid-level", "Senior") or a time span; general wording like
   "experience shipping products" is not a level. Otherwise "unclear".
 - grad_start / grad_end: only if applicants must graduate within a window. Format YYYY-MM. A deadline like
-  "graduated by / no later than December 2026" is only a grad_end; leave grad_start empty.
+  "graduated by / no later than December 2026" is only a grad_end; leave grad_start empty. A program START date
+  ("2027 Start", "starts Spring 2027") is not a graduation window; leave both empty unless graduation is limited.
 - degree_required: minimum degree REQUIRED. "bachelors_or_none" if a Bachelor's or equivalent experience is accepted.
 - clearance: "active_required" only if the candidate must already hold one; "obtainable" if they can get one after hire.
 - outside_us: true if the job must be done from outside the United States, including when its Location is a
@@ -49,8 +50,11 @@ Candidate: BS in Computer Science, graduated {GRADUATION}; no graduate degree; i
 - field_excludes_cs: true only if the posting REQUIRES a degree in specific fields and none of them is
   Computer Science, Computer/Software Engineering, or a "related"/"technical" field
   (e.g. "BS in Mechanical or Electrical Engineering required"). Quote the field wording in field_quote.
-- not_software: true only if this is clearly not a software job (software, QA/test, data, or ML engineering),
-  e.g. environmental, mechanical, or sales work. Quote the posting's words that show the job's main duty.
+- not_software: true only if the job clearly fits NONE of the candidate's job groups: software engineering;
+  QA/test (including hardware test and validation); customer-facing technical roles (implementation,
+  solutions, technical support, technical account management); business/IT/systems/operations analyst;
+  project or program coordination. E.g. environmental, mechanical, sales-quota, or accounting work.
+  Quote the posting's words that show the job's main duty.
 - requirements: up to 6 required qualifications, each under 8 words, most important first."""
 
 
@@ -145,7 +149,7 @@ def find_blocker(report: Report, job: Job) -> tuple[str, str] | None:
         # Never block a job with any US location ("New York; Montréal" or "Needham, MA or London")
         (report.outside_us and location_ok and not _is_us(job.location) and not _is_us(report.location_quote),
          report.location_quote if verified(report.location_quote) else job.location, "outside the US"),
-        (report.not_software, report.duty_quote, "not a software role"),
+        (report.not_software, report.duty_quote, "outside your job groups"),
         (report.field_excludes_cs and not _CS_FRIENDLY.search(report.field_quote), report.field_quote,
          "degree field excludes CS"),
     ]

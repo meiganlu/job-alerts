@@ -64,6 +64,24 @@ def _snippet(pattern: re.Pattern, text: str) -> str | None:
     return " ".join(text[max(0, match.start() - 60): match.end() + 60].split())
 
 
+# Job group for the card, so you can search a group in Discord ("🤝" finds every customer-facing job)
+_GROUPS = [
+    ("📋 Project", re.compile(r"project|program coordinator|pmo|strategy (&|and) operations|operations associate", re.I)),
+    ("📊 Analyst", re.compile(r"analyst|technology consultant", re.I)),
+    ("🤝 Customer-facing", re.compile(r"solution|sales engineer|forward deployed|implementation|account manager|"
+                                     r"customer|support|integration|professional services|deployment|"
+                                     r"application engineer", re.I)),
+    ("🧪 QA/Test", re.compile(r"\bqa\b|quality|test|sdet|validation|release engineer", re.I)),
+]
+
+
+def group_tag(title: str) -> str:
+    for tag, pattern in _GROUPS:
+        if pattern.search(title):
+            return tag
+    return "💻 SWE"
+
+
 def tech_split(text: str) -> tuple[list[str], list[str]]:
     """(technologies you know, technologies new to you) mentioned in the posting."""
     found = []
@@ -105,6 +123,15 @@ def early_career_wording(text: str) -> str | None:
     return None
 
 
+_NOT_EARLY = re.compile(r"\bnot\b[^.;\n]{0,30}\b(entry[- ]level|new grad\w*|junior|early[- ]career|recent grad\w*)",
+                        re.IGNORECASE)
+
+
+def not_early_career(text: str) -> str | None:
+    """'This is not an entry-level role' / 'not intended for new grads'."""
+    return _snippet(_NOT_EARLY, text)
+
+
 def level_wording(text: str) -> str | None:
     """'This is a mid-level role', unless the posting is also open to a junior level."""
     if _OPEN_LEVELS.search(text):
@@ -133,6 +160,7 @@ def classify(job: Job) -> Decision:
     for check, label in ((not_full_time, "not full-time"),
                          (active_clearance, "active clearance required"),
                          (level_wording, "mid/senior-level role"),
+                         (not_early_career, "not for early-career candidates"),
                          (graduate_degree_required, "graduate degree required")):
         found = check(text)
         if found:
@@ -151,6 +179,7 @@ def classify(job: Job) -> Decision:
         tags.append("🚩 New to you: " + ", ".join(new[:6]))
 
     # Routing
+    tags.insert(0, group_tag(job.title))
     title = job.title.lower()
     if any(phrase in title for phrase in _ALWAYS_MAYBE):
         return Decision(channel="maybe", tags=tags, reason="customer-facing role: check the qualifications")
@@ -159,4 +188,7 @@ def classify(job: Job) -> Decision:
     wording = early_career_wording(text)
     if wording:
         return Decision(channel="apply_now", tags=tags, reason=f'early-career per posting: "{wording}"')
-    return Decision(channel="maybe", tags=tags, reason="no early-career title; experience within your range")
+    stated = obvious_years_required(text, 1)  # 3+ was already filtered out above, so this is 1-2 years
+    if stated:
+        return Decision(channel="maybe", tags=tags, reason=f'{stated[0]}+ years: "{stated[1]}"')
+    return Decision(channel="apply_now", tags=tags, reason="no years of experience stated")

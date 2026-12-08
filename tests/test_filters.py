@@ -27,7 +27,6 @@ def test_titles_dropped():
     assert not title_in_scope("Staff Engineer")
     assert not title_in_scope("Engineering Manager")
     assert not title_in_scope("Software Engineer Intern")
-    assert not title_in_scope("Sales Engineer")
     assert not title_in_scope("Accounting Manager")
     assert not title_in_scope("Account Executive - Commercial")
     assert not title_in_scope("Security Engineer - Detection and Response")
@@ -39,7 +38,6 @@ def test_titles_dropped():
     assert not title_in_scope("Account Executive, Software")
     assert not title_in_scope("Electrical Engineer")
     assert not title_in_scope("Manufacturing Engineer")
-    assert not title_in_scope("Technical Support Engineer")
     assert not title_in_scope("Legal Engineer")
     assert not title_in_scope("Systems Engineer, Avionics")
     assert not title_in_scope("GNC Engineer")
@@ -94,7 +92,6 @@ def test_level_rules():
 def test_qa_titles_need_a_software_word():
     from jobalerts.filters import title_in_scope
     assert not title_in_scope("Crux - Video and Audio QA - English (US)")
-    assert not title_in_scope("QA Analyst")
     for title in ("QA Engineer", "Software Tester", "Test Automation Specialist", "SDET", "QA Automation Engineer"):
         assert title_in_scope(title), title
 
@@ -112,8 +109,7 @@ def test_non_us_cities_are_out_unless_a_us_state_follows():
 def test_non_engineering_jobs_in_engineering_departments_are_out():
     from jobalerts.filters import title_in_scope
     for title in ("Administrative Business Partner I - Engineering, Product and Design",
-                  "Technical Recruiter, Engineering", "Executive Assistant, Engineering",
-                  "Engineering Program Coordinator"):
+                  "Technical Recruiter, Engineering", "Executive Assistant, Engineering"):
         assert not title_in_scope(title), title
 
 
@@ -124,3 +120,26 @@ def test_other_engineering_disciplines_are_out():
                   "Biomedical Engineer, New Grad", "Aerospace Engineer I"):
         assert not title_in_scope(title), title
     assert title_in_scope("Software Engineer, Aerospace Systems")
+
+
+
+def test_data_and_ml_specialties_are_out_but_ai_product_roles_stay():
+    from jobalerts.filters import title_in_scope
+    for title in ("Data Engineer", "Machine Learning Engineer, Pricing",
+                  "Senior Big Data Engineer", "ML Engineer I"):
+        assert not title_in_scope(title), title
+    for title in ("AI Engineer", "Software Engineer, Applied AI", "Platform Engineer", "DevOps Engineer"):
+        assert title_in_scope(title), title
+
+
+
+def test_your_four_job_groups_are_in_scope():
+    for title in ("Sales Engineer", "Solutions Engineer", "Implementation Engineer", "Technical Account Manager",
+                  "Customer Success Engineer", "Technical Support Engineer", "QA Analyst", "Hardware Test Engineer",
+                  "Manufacturing Test Engineer", "Validation Engineer", "Business Systems Analyst", "IT Analyst",
+                  "Operations Analyst", "Associate Project Manager", "Program Coordinator",
+                  "Engineering Program Coordinator", "Strategy & Operations Associate", "Project Engineer"):
+        assert title_in_scope(title), title
+    for title in ("Senior Technical Account Manager", "Engineering Manager", "Financial Analyst",
+                  "Executive Assistant", "Manufacturing Engineer", "Account Manager"):
+        assert not title_in_scope(title), title

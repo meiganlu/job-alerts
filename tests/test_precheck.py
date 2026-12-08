@@ -62,3 +62,15 @@ def test_or_between_fields_is_not_an_alternative():
     assert obvious_years_required(text)[0] == 5
     assert obvious_years_required("- 2-3+ years of experience as an ML engineer") is None
     assert obvious_years_required("- Bachelor's and 3 years of experience, or Master's and 1 year of experience") is None
+
+
+
+def test_yrs_and_yoe():
+    assert obvious_years_required("- 5+ yrs of experience in software engineering")[0] == 5
+    assert obvious_years_required("- 5+ YOE")[0] == 5
+
+
+
+def test_up_to_is_a_ceiling():
+    assert obvious_years_required("- Up to 3 years of experience in software or solutions roles") is None
+    assert obvious_years_required("- 3+ years of experience (up to 5 years)")[0] == 3

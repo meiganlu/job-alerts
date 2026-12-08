@@ -34,14 +34,15 @@ LEVEL_II_ENTRY_COMPANIES = {name.lower() for name in CRITERIA["level_ii_entry_co
 COMPANY_EXCLUDE = {name.lower() for name in CRITERIA.get("company_exclude", [])}
 # QA words alone also describe non-software QA ("Video and Audio QA"), so they need a software word too
 QA_WORDS = _word_pattern(["qa", "quality assurance", "tester", "test automation"])
-SOFTWARE_CONTEXT = _word_pattern(["software", "automation", "sdet", "engineer", "engineering", "developer", "tester"])
+SOFTWARE_CONTEXT = _word_pattern(["software", "automation", "sdet", "engineer", "engineering", "developer", "tester",
+                                  "analyst"])
 
 
 def title_in_scope(title: str) -> bool:
     text = title.lower()
     for phrase in TITLE_ALLOW:
-        # Swap allowed titles for a neutral in-scope word, so "staff" inside
-        # "member of technical staff" isn't treated as senior
+        # Swap allowed titles for a neutral in-scope word, so "staff" inside "member of technical staff"
+        # or "manager" inside "technical account manager" isn't treated as senior
         text = text.replace(phrase, "software engineer")
     if not TITLE_INCLUDE.search(text) or TITLE_EXCLUDE.search(text):
         return False
