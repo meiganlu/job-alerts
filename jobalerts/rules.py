@@ -64,22 +64,33 @@ def _snippet(pattern: re.Pattern, text: str) -> str | None:
     return " ".join(text[max(0, match.start() - 60): match.end() + 60].split())
 
 
-# Job group for the card, so you can search a group in Discord ("🤝" finds every customer-facing job)
+# Job group for the card = which resume to use. Checked in order; the first match wins.
+# Tuned on the roles you labeled in your Job Search Tracker.
+CUSTOMER, QA, SWE, PROJECT, ANALYST = "🤝 Customer-facing", "🧪 QA/Test", "💻 SWE", "📋 Project", "📊 Analyst"
 _GROUPS = [
-    ("📋 Project", re.compile(r"project|program coordinator|pmo|strategy (&|and) operations|operations associate", re.I)),
-    ("📊 Analyst", re.compile(r"analyst|technology consultant", re.I)),
-    ("🤝 Customer-facing", re.compile(r"solution|sales engineer|forward deployed|implementation|account manager|"
-                                     r"customer|support|integration|professional services|deployment|"
-                                     r"application engineer", re.I)),
-    ("🧪 QA/Test", re.compile(r"\bqa\b|quality|test|sdet|validation|release engineer", re.I)),
+    (CUSTOMER, r"sales|pre-sales|solutions?\b[ /]*(engineer|consultant|architect|software)|business development|"
+               r"forward deploy|deployed engineer|deployment|field engineer|field application|technical support|"
+               r"implementation|customer|account manager|integration engineer|professional services"),
+    (QA, r"\bqa\b|quality|assurance|\btest|sdet|validation|yield|sustainment|tooling|release engineer"),
+    (PROJECT, r"project"),
+    (ANALYST, r"analyst|analytics"),
+    (SWE, r"software engineer|software developer|full[- ]?stack|python|backend|back-end|frontend|front-end|"
+          r"\bswe\b|\bsde\b|web developer"),
+    (PROJECT, r"program (coordinator|support|planner|manager)|technical program|pmo|coordinator|"
+              r"strategy (&|and) operations|operations (associate|generalist)"),
+    (ANALYST, r"scientist|decision|\bbsa\b|consultant|systems administrator|\bit associate|"
+              r"industrial engineer|\blims\b|rotational"),
+    (QA, r"systems? engineer|product engineer"),
+    (ANALYST, r"\bassociate\b"),
 ]
+_GROUP_PATTERNS = [(tag, re.compile(pattern, re.IGNORECASE)) for tag, pattern in _GROUPS]
 
 
 def group_tag(title: str) -> str:
-    for tag, pattern in _GROUPS:
+    for tag, pattern in _GROUP_PATTERNS:
         if pattern.search(title):
             return tag
-    return "💻 SWE"
+    return SWE
 
 
 def tech_split(text: str) -> tuple[list[str], list[str]]:

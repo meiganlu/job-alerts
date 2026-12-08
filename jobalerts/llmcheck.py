@@ -55,6 +55,10 @@ Candidate: BS in Computer Science, graduated {GRADUATION}; no graduate degree; i
   solutions, technical support, technical account management); business/IT/systems/operations analyst;
   project or program coordination. E.g. environmental, mechanical, sales-quota, or accounting work.
   Quote the posting's words that show the job's main duty.
+- resume_group: which of the candidate's resumes fits the job's main duties: "swe" (building software),
+  "qa_test" (testing, QA, validation, test/tooling engineering), "customer_facing" (solutions, sales engineering,
+  forward deployed, implementation, technical support), "analyst" (business/data/IT/operations analysis),
+  "project" (project or program coordination and management).
 - requirements: up to 6 required qualifications, each under 8 words, most important first."""
 
 
@@ -71,12 +75,16 @@ class Report(BaseModel):
     clearance_quote: str = ""
     outside_us: bool = False
     location_quote: str = ""
+    resume_group: Literal["swe", "qa_test", "customer_facing", "analyst", "project"] | None = None
     not_software: bool = False
     duty_quote: str = ""
     field_excludes_cs: bool = False
     field_quote: str = ""
     requirements: list[str] = []
 
+
+_GROUP_TAGS = {"swe": "💻 SWE", "qa_test": "🧪 QA/Test", "customer_facing": "🤝 Customer-facing",
+               "analyst": "📊 Analyst", "project": "📋 Project"}
 
 TOOLS = {"tools": [{"toolSpec": {"name": "report", "description": "Report facts about the job posting.",
                                  "inputSchema": {"json": Report.model_json_schema()}}}],
@@ -178,6 +186,10 @@ def second_opinion(job: Job, decision: Decision, store, client=None) -> Decision
         return Decision(channel=channel, tags=decision.tags, reason=f"LLM: {reason}")
     if report.clearance == "obtainable" and "🔒 clearance obtainable" not in decision.tags:
         decision.tags.append("🔒 clearance obtainable")
+    # The card's group comes from the title; flag it when the duties point to a different resume
+    llm_group = _GROUP_TAGS.get(report.resume_group or "")
+    if llm_group and decision.tags and decision.tags[0] in _GROUP_TAGS.values() and llm_group != decision.tags[0]:
+        decision.tags.append(f"🔀 duties read as {llm_group}")
     if report.requirements:
         decision.tags.append("📋 Requires: " + " · ".join(item.strip() for item in report.requirements[:6]))
     return decision

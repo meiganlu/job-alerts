@@ -177,3 +177,13 @@ def test_level_from_years_within_your_limit_is_not_a_blocker():
     decision = llmcheck.second_opinion(posting, Decision(channel="maybe", tags=[], reason="rules"),
                                        FakeStore(), FakeClient(report))
     assert decision.channel == "maybe"
+
+
+
+def test_llm_flags_a_different_resume_group():
+    decision = llmcheck.second_opinion(job(), Decision(channel="maybe", tags=["💻 SWE"], reason="rules"),
+                                       FakeStore(), FakeClient({"resume_group": "qa_test"}))
+    assert "🔀 duties read as 🧪 QA/Test" in decision.tags
+    decision = llmcheck.second_opinion(job(), Decision(channel="maybe", tags=["💻 SWE"], reason="rules"),
+                                       FakeStore(), FakeClient({"resume_group": "swe"}))
+    assert not any(tag.startswith("🔀") for tag in decision.tags)

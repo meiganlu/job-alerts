@@ -17,7 +17,8 @@ _REQUIRED_HEADING = re.compile(r"requir|qualif|minimum|basic|must|you have|what 
 # "N years in/of/building …" counts as work experience even without the word "experience"
 _YEARS_AT_WORK = re.compile(
     r"years?\s+(?:of\s+)?(?:[\w-]+\s+){0,2}(?:in|building|developing|development|working|"
-    r"writing|designing|shipping|professional|industry|software|engineering|coding|programming|hands-on)\b",
+    r"writing|designing|shipping|professional|industry|software|engineering|coding|programming|hands-on|"
+    r"as|supporting|leading|managing|operating|running)\b",
     re.IGNORECASE)
 _EDUCATION = re.compile(r"coursework|course|degree|study|studies|school|universit|college|graduat|academic",
                         re.IGNORECASE)

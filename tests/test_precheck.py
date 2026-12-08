@@ -74,3 +74,9 @@ def test_yrs_and_yoe():
 def test_up_to_is_a_ceiling():
     assert obvious_years_required("- Up to 3 years of experience in software or solutions roles") is None
     assert obvious_years_required("- 3+ years of experience (up to 5 years)")[0] == 3
+
+
+
+def test_years_as_a_role():
+    assert obvious_years_required("You are an operator. 3 to 5+ years as an all-source or open-source analyst.")[0] == 3
+    assert obvious_years_required("- 3+ years supporting enterprise customers")[0] == 3
