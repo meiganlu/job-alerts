@@ -2,7 +2,7 @@
 import re
 
 from jobalerts.decide import RULES, Decision
-from jobalerts.filters import CRITERIA, LEVEL_I, is_bay_area, is_early_career
+from jobalerts.filters import CRITERIA, LEVEL_I, clearly_us, is_bay_area, is_early_career
 from jobalerts.models import Job
 from jobalerts.precheck import obvious_years_required, sentences, years_preferred
 from jobalerts.text import trim_boilerplate
@@ -116,8 +116,8 @@ def not_full_time(text: str) -> str | None:
 
 def early_career_wording(text: str) -> str | None:
     """A sentence where the posting calls the role entry-level / early-career / 0-2 years."""
-    for sentence, _ in sentences(text):
-        if (_EARLY_WORDING.search(sentence) and not _NEGATION.search(sentence)
+    for sentence, soft in sentences(text):
+        if (not soft and _EARLY_WORDING.search(sentence) and not _NEGATION.search(sentence)
                 and not _MENTOR.search(sentence)):
             return sentence[:200]
     return None
@@ -154,6 +154,8 @@ def classify(job: Job) -> Decision:
     tags = ["⭐ Bay Area"] if is_bay_area(job.location) else []
 
     # Hard stops
+    if not clearly_us(job.location):
+        return Decision(channel="digest", tags=tags, reason=f'location not recognized as US: "{job.location}"')
     years = obvious_years_required(text, RULES["max_years_required"] + 1)
     if years:
         return Decision(channel="drop", tags=tags, reason=f'{years[0]}+ years required: "{years[1]}"')
@@ -185,10 +187,11 @@ def classify(job: Job) -> Decision:
         return Decision(channel="maybe", tags=tags, reason="customer-facing role: check the qualifications")
     if is_early_career(job.title) or LEVEL_I.search(job.title):
         return Decision(channel="apply_now", tags=tags, reason="early-career title")
-    wording = early_career_wording(text)
-    if wording:
-        return Decision(channel="apply_now", tags=tags, reason=f'early-career per posting: "{wording}"')
+    # Required years win over wording: "2-5 years required … 0-2 years MSP preferred" is a #maybe
     stated = obvious_years_required(text, 1)  # 3+ was already filtered out above, so this is 1-2 years
     if stated:
         return Decision(channel="maybe", tags=tags, reason=f'{stated[0]}+ years: "{stated[1]}"')
+    wording = early_career_wording(text)
+    if wording:
+        return Decision(channel="apply_now", tags=tags, reason=f'early-career per posting: "{wording}"')
     return Decision(channel="apply_now", tags=tags, reason="no years of experience stated")

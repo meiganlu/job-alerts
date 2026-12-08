@@ -1,4 +1,6 @@
 """Fetches jobs from a company's Greenhouse job board."""
+import time
+
 import httpx
 
 from jobalerts.models import Job
@@ -35,6 +37,10 @@ def fetch_jobs(token: str) -> list[Job]:
 
 def fetch_description(token: str, job_id: str) -> str:
     """Downloads one job's full description as plain text."""
-    response = httpx.get(f"{API.format(token=token)}/{job_id}", timeout=20)
+    for attempt in range(3):  # Greenhouse sometimes says "slow down" during a burst of new jobs
+        response = httpx.get(f"{API.format(token=token)}/{job_id}", timeout=20)
+        if response.status_code != 429:
+            break
+        time.sleep(min(float(response.headers.get("Retry-After", 2)), 5))
     response.raise_for_status()
     return html_to_text(response.json().get("content", ""))

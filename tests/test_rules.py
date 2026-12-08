@@ -13,7 +13,10 @@ def test_early_career_title_goes_to_apply_now():
 
 
 def test_plain_title_within_range_goes_to_maybe():
-    assert classify(job(description="Requirements\n- 2+ years of experience")).channel == "maybe"
+    assert classify(job(description="Requirements\n- 1+ year of experience")).channel == "maybe"
+    assert classify(job(description="Requirements\n- 1-3 years of experience")).channel == "maybe"
+    assert classify(job(description="Requirements\n- 2+ years of experience")).channel == "drop"
+    assert classify(job(description="- Minimum 2-3 years' experience in a security operations team")).channel == "drop"
     assert classify(job()).channel == "apply_now"  # no years stated
 
 
@@ -151,3 +154,23 @@ def test_group_tag_on_every_card():
 def test_years_route_maybe_and_en_dash_ranges_in_range_alert():
     assert classify(job(description="- 1–3 years of experience")).channel == "maybe"
     assert classify(job(description="- 0-1 years of experience")).channel == "apply_now"
+
+
+
+def test_cases_from_your_alerts():
+    service_desk = ("Qualifications and Experience:\n2-5 years of experience with Microsoft environments required.\n"
+                    "0-2 years of MSP specific experience preferred.")
+    assert classify(job("Analyst, Enterprise Service Desk", service_desk)).channel == "drop"
+    lucid = ("You Bring:\n3–5 years of experience in service and/or parts training, operations, or customer "
+             "service (automotive or EV experience preferred).")
+    assert classify(job(description=lucid)).channel == "drop"
+
+
+def test_location_must_be_clearly_us():
+    def at(location):
+        return classify(Job(source="greenhouse", company="Acme", job_id="1", title="Software Engineer",
+                            location=location, url="https://example.com/1")).channel
+    assert at("King Abdullah Economic City") == "digest"
+    assert at("Remote - EMEA") == "digest"
+    for location in ("Troy, MI", "Remote", "Remote in US", "New York", "London; New York, NY", ""):
+        assert at(location) == "apply_now", location

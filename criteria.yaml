@@ -159,6 +159,10 @@ title_exclude:
   - tax
   - accounting
   - legal
+  - cybersecurity
+  - security operations
+  - soc
+  - trainer
 
 us_markers: [united states, usa, us, u.s., americas, north america,
   alabama, alaska, arizona, arkansas, california, colorado, connecticut,
@@ -201,6 +205,23 @@ non_us_cities: [milan, milano, rome, turin, bologna, naples, edinburgh, glasgow,
   perth, adelaide, auckland, wellington, guadalajara, monterrey, mexico city, bogota, bogotá, medellin,
   medellín, buenos aires, santiago, lima, montevideo, são paulo, rio de janeiro, curitiba,
   belo horizonte, riyadh, doha, abu dhabi]
+
+# US cities that postings often list without a state (a state or "United States" also counts)
+us_cities: [new york city, nyc, brooklyn, manhattan, jersey city, newark, hoboken, philadelphia, pittsburgh,
+  baltimore, washington dc, washington, d.c., arlington, reston, mclean, herndon, alexandria, richmond, raleigh,
+  durham, charlotte, atlanta, miami, orlando, tampa, jacksonville, nashville, memphis, louisville, columbus,
+  cleveland, cincinnati, detroit, ann arbor, troy, indianapolis, milwaukee, madison, minneapolis, st. paul,
+  st. louis, kansas city, omaha, des moines, dallas, fort worth, plano, irving, houston, san antonio, el paso,
+  oklahoma city, tulsa, new orleans, denver, boulder, colorado springs, salt lake city, lehi, provo, phoenix,
+  scottsdale, tempe, tucson, las vegas, albuquerque, santa fe, los angeles, santa monica, culver city, irvine,
+  pasadena, burbank, long beach, el segundo, torrance, san diego, carlsbad, sacramento, elk grove, davis,
+  roseville, folsom, rancho cordova, stockton, modesto, fresno, santa barbara, goleta, san luis obispo,
+  santa cruz, los gatos, campbell, pleasanton, livermore, dublin, san ramon, walnut creek, hayward, newark,
+  union city, south san francisco, brisbane, san carlos, belmont, emeryville, richmond, portland, beaverton,
+  hillsboro, seattle, bellevue, redmond, kirkland, tacoma, spokane, boise, anchorage, honolulu, boston,
+  cambridge, somerville, waltham, burlington, providence, hartford, new haven, stamford, albany, buffalo,
+  rochester, syracuse, princeton, chicago, evanston, austin, round rock, huntsville, birmingham, charleston,
+  greenville, savannah, knoxville, chattanooga, lexington, rosemead, menlo park, palo alto]
 
 bay_area: [bay area, san francisco, san jose, oakland, berkeley, palo alto,
   mountain view, sunnyvale, santa clara, menlo park, redwood city,
@@ -246,7 +267,7 @@ non_us_countries: [afghanistan, albania, algeria, andorra, angola, anguilla,
 # Decision rules
 decision:
   graduation: "2025-06"            # my graduation date, YYYY-MM
-  max_years_required: 2            # 3+ years required = drop
+  max_years_required: 1            # 3+ years required = drop
   maybe_if_years_preferred: 3      # 3+ years preferred = #maybe
   apply_now_score: 0.5             # 50%+ of required hard skills = #apply-now
   maybe_score: 0.25                # 25-50% = #maybe; any below = digest

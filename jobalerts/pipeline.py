@@ -20,6 +20,7 @@ from jobalerts.llmcheck import second_opinion
 
 
 ALERT_CHANNELS = {"apply_now", "maybe"}
+CARDS_PER_COMPANY = 3  # per run; extra alerts from the same company are listed in one message
 DEAD_AFTER_MISSES = 3
 DECIDE_RESERVE = 4 * 60  # seconds kept free after fetching: ~1 min for boards still in flight, 3+ to decide
 
@@ -69,10 +70,15 @@ def applied_tag(job: Job, store) -> list[str]:
     return [f"{APPLIED_EMOJI} You applied to a similar role on {day}"]
 
 
-def process(job: Job, store, counts: Counter) -> bool:
+def process(job: Job, store, counts: Counter, sent: Counter | None = None,
+            overflow: list | None = None) -> bool:
     """Rules decide; the LLM double-checks jobs that would alert you.
     On any failure (e.g. Discord is down), the job is un-marked as seen so the next run retries it."""
+    sent = sent if sent is not None else Counter()
+    overflow = overflow if overflow is not None else []
     try:
+        if job.source == "greenhouse" and not job.description:
+            raise RuntimeError("description didn't load")  # retry rather than read it as "no years stated"
         decision = classify(job)
         if decision.channel in ALERT_CHANNELS:
             decision = second_opinion(job, decision, store)
@@ -80,7 +86,11 @@ def process(job: Job, store, counts: Counter) -> bool:
             decision.tags += applied_tag(job, store)
         store.save_decision(job, decision)
         if decision.channel in ALERT_CHANNELS:
-            notifier.send(job, decision.channel, decision.reason, decision.tags)
+            if sent[job.company] < CARDS_PER_COMPANY:
+                notifier.send(job, decision.channel, decision.reason, decision.tags)
+                sent[job.company] += 1
+            else:
+                overflow.append((job, decision.channel))
     except Exception as error:
         print(f"! failed on {job.company}: {job.title} ({error!r}); retrying next run")
         store.forget(job.key, fingerprint(job))
@@ -89,6 +99,19 @@ def process(job: Job, store, counts: Counter) -> bool:
     counts[decision.channel] += 1
     print(f"{decision.channel:>9}  {job.company}: {job.title}  ({decision.reason})")
     return True
+
+
+def send_overflow(overflow: list) -> None:
+    """One message per company and channel for alerts past the per-company cap."""
+    groups: dict[tuple[str, str], list[Job]] = {}
+    for job, channel in overflow:
+        groups.setdefault((job.company, channel), []).append(job)
+    for (company, channel), jobs in groups.items():
+        lines = [f"**+{len(jobs)} more at {company}:**"] + [f"• [{job.title}]({job.url})" for job in jobs[:15]]
+        try:
+            notifier.send_text(channel, "\n".join(lines), ping=True)
+        except Exception as error:
+            print(f"! overflow message failed for {company}: {error!r}")
 
 
 class Timer:
@@ -150,6 +173,7 @@ def run(store, limit: int = 25, table=None, deadline: float | None = None) -> Co
     new_jobs, copies = split_new(batch, store)
 
     # 3. Decide and alert
+    sent, overflow = Counter(), []
     for index, job in enumerate(new_jobs):
         if time.monotonic() > deadline:  # out of time: un-mark the rest so next run handles them
             for leftover in new_jobs[index:]:
@@ -157,8 +181,9 @@ def run(store, limit: int = 25, table=None, deadline: float | None = None) -> Co
                 pending.add(_company_of(leftover))
             counts["out_of_time"] = len(new_jobs) - index
             break
-        if not process(job, store, counts):
+        if not process(job, store, counts, sent, overflow):
             pending.add(_company_of(job))
+    send_overflow(overflow)
     for job, original_key in copies:
         channel = store.channel_for(original_key)
         if channel in ALERT_CHANNELS:

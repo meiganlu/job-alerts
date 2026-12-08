@@ -55,6 +55,23 @@ def _is_us(part: str) -> bool:
     return bool(US_MARKERS.search(part) or US_STATE_CODES.search(part))
 
 
+US_CITIES = _word_pattern(CRITERIA.get("us_cities", []))
+_REMOTE = re.compile(r"\b(remote|anywhere|multiple locations)\b", re.IGNORECASE)
+
+
+def clearly_us(location: str) -> bool:
+    """True if some listed location is clearly in the US: a state, a known US city, "United States",
+    or remote with no other country named. Unrecognized places ("King Abdullah Economic City") are False."""
+    if not location.strip():
+        return True
+    for part in re.split(r"[;|]", location):
+        if _is_us(part) or BAY_AREA.search(part) or US_CITIES.search(part):
+            return True
+        if _REMOTE.search(part) and not NON_US_MARKERS.search(part):
+            return True
+    return False
+
+
 def location_in_scope(location: str) -> bool:
     """Keeps a job if any of its listed locations is US or unclear."""
     if not location.strip():

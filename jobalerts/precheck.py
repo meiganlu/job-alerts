@@ -69,7 +69,8 @@ def _years_soft(sentence: str, section_soft: bool, first_number_at: int) -> bool
         return True
     if _HARD.search(sentence):
         return False
-    if _SOFT_WHOLE.search(sentence):
+    # "(automotive experience preferred)" in parentheses is about a detail, not the years
+    if _SOFT_WHOLE.search(re.sub(r"\([^)]*\)", "", sentence)):
         return True
     return bool(_SOFT.search(sentence[:first_number_at]))  # "preferably/ideally" only before the number
 

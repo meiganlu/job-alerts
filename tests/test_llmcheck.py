@@ -172,8 +172,8 @@ def test_graduation_deadline_is_not_a_window():
 def test_level_from_years_within_your_limit_is_not_a_blocker():
     posting = Job(source="ashby", company="neon-health", job_id="6", title="Software Engineer",
                   location="Remote US", url="https://example.com/6",
-                  description="We're looking for engineers with 2-7 years of experience.")
-    report = {"seniority": "mid", "seniority_quote": "We're looking for engineers with 2-7 years of experience"}
+                  description="We're looking for engineers with 1-7 years of experience.")
+    report = {"seniority": "mid", "seniority_quote": "We're looking for engineers with 1-7 years of experience"}
     decision = llmcheck.second_opinion(posting, Decision(channel="maybe", tags=[], reason="rules"),
                                        FakeStore(), FakeClient(report))
     assert decision.channel == "maybe"
