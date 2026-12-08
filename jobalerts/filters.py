@@ -82,6 +82,24 @@ def location_in_scope(location: str) -> bool:
     return False
 
 
+NEAR_YOU = _word_pattern(CRITERIA.get("near_you", []))
+PREFERRED_CITIES = _word_pattern(CRITERIA.get("preferred_cities", []))
+NEAR, REMOTE, PREFERRED, RELOCATION = "🏠 Near you", "🌐 Remote", "✈️ Preferred city", "🧳 Relocation"
+
+
+def location_tier(location: str) -> str:
+    """The best tier among a job's listed locations: near you > remote > preferred city > relocation."""
+    best = RELOCATION
+    for part in re.split(r"[;|]", location or ""):
+        if BAY_AREA.search(part) or NEAR_YOU.search(part):
+            return NEAR
+        if _REMOTE.search(part) and not NON_US_MARKERS.search(part):
+            best = REMOTE
+        elif PREFERRED_CITIES.search(part) and best == RELOCATION:
+            best = PREFERRED
+    return best
+
+
 def is_bay_area(location: str) -> bool:
     return bool(BAY_AREA.search(location))
 

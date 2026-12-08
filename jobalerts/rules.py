@@ -2,7 +2,7 @@
 import re
 
 from jobalerts.decide import RULES, Decision
-from jobalerts.filters import CRITERIA, LEVEL_I, clearly_us, is_bay_area, is_early_career
+from jobalerts.filters import CRITERIA, LEVEL_I, clearly_us, is_bay_area, is_early_career, location_tier
 from jobalerts.models import Job
 from jobalerts.precheck import obvious_years_required, sentences, years_preferred
 from jobalerts.text import trim_boilerplate
@@ -162,7 +162,7 @@ def graduate_degree_required(text: str) -> str | None:
 
 def classify(job: Job) -> Decision:
     text = trim_boilerplate(job.description)
-    tags = ["⭐ Bay Area"] if is_bay_area(job.location) else []
+    tags = (["⭐ Bay Area"] if is_bay_area(job.location) else []) + [location_tier(job.location)]
 
     # Hard stops
     if not clearly_us(job.location):

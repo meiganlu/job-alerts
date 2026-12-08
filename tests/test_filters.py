@@ -143,3 +143,15 @@ def test_your_four_job_groups_are_in_scope():
     for title in ("Senior Technical Account Manager", "Engineering Manager", "Financial Analyst",
                   "Executive Assistant", "Manufacturing Engineer", "Account Manager"):
         assert not title_in_scope(title), title
+
+
+
+def test_location_tiers():
+    from jobalerts.filters import NEAR, PREFERRED, RELOCATION, REMOTE, location_tier
+    assert location_tier("San Jose, CA") == NEAR
+    assert location_tier("Elk Grove, CA") == NEAR
+    assert location_tier("Remote - US") == REMOTE
+    assert location_tier("Irvine, CA") == PREFERRED
+    assert location_tier("New York, NY; Austin, TX") == PREFERRED
+    assert location_tier("Austin, TX; Sacramento, CA") == NEAR
+    assert location_tier("Broomfield, CO") == RELOCATION

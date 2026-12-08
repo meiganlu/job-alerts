@@ -6,7 +6,9 @@ import httpx
 
 from jobalerts import config
 from jobalerts.models import Job
-from jobalerts.filters import is_bay_area
+from jobalerts.filters import NEAR, PREFERRED, RELOCATION, REMOTE, is_bay_area
+
+LOCATION_TIERS = {NEAR, REMOTE, PREFERRED, RELOCATION}
 
 PING_CHANNELS = {"apply_now", "maybe"}
 COLORS = {"apply_now": 0x2ECC71, "maybe": 0xF1C40F}  # green, amber
@@ -69,9 +71,11 @@ def build_message(job: Job, channel: str, reason: str, role_id: str,
     tags = tags or []
     bay_area = "⭐ Bay Area" in tags
 
-    # Line 1: "📍 New York · San Francisco ⭐", then the reason, then one tag per line
-    lines = [f"📍 {short_locations(job.location)}" + (" ⭐" if bay_area else ""), reason]
-    other_tags = [tag for tag in tags if tag != "⭐ Bay Area"]
+    # Line 1: "📍 New York · San Francisco ⭐ · 🏠 Near you", then the reason, then one tag per line
+    tier = next((tag for tag in tags if tag in LOCATION_TIERS), None)
+    lines = [f"📍 {short_locations(job.location)}" + (" ⭐" if bay_area else "") + (f" · {tier}" if tier else ""),
+             reason]
+    other_tags = [tag for tag in tags if tag != "⭐ Bay Area" and tag not in LOCATION_TIERS]
     if other_tags:
         lines += other_tags  # one tag per line
 

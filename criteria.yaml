@@ -225,6 +225,15 @@ us_cities: [new york city, nyc, brooklyn, manhattan, jersey city, newark, hoboke
   rochester, syracuse, princeton, chicago, evanston, austin, round rock, huntsville, birmingham, charleston,
   greenville, savannah, knoxville, chattanooga, lexington, rosemead, menlo park, palo alto]
 
+# Location tiers shown on each card (Bay Area also counts as near you)
+near_you: [sacramento, west sacramento, elk grove, davis, roseville, folsom, rancho cordova, citrus heights,
+  natomas, rocklin, woodland, lincoln]
+preferred_cities: [los angeles, santa monica, culver city, pasadena, burbank, glendale, el segundo, playa vista,
+  marina del rey, torrance, long beach, hawthorne, irvine, orange county, anaheim, santa ana, costa mesa,
+  newport beach, huntington beach, tustin, fullerton, lake forest, aliso viejo, seattle, bellevue, redmond,
+  kirkland, new york, nyc, brooklyn, manhattan, jersey city, hoboken, washington dc, washington, d.c.,
+  arlington, reston, mclean, herndon, alexandria, tysons, bethesda, rockville, chicago, evanston]
+
 bay_area: [bay area, san francisco, san jose, oakland, berkeley, palo alto,
   mountain view, sunnyvale, santa clara, menlo park, redwood city,
   cupertino, fremont, san mateo, burlingame, foster city, milpitas]

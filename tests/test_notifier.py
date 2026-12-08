@@ -78,3 +78,12 @@ def test_quiet_alert_keeps_button_but_does_not_ping():
     assert message["content"] == ""
     assert message["allowed_mentions"] == {"roles": []}
     assert message["components"]
+
+
+
+def test_location_tier_joins_the_location_line():
+    message = build_message(JOB, "apply_now", "early-career title", role_id="123",
+                            tags=["💻 SWE", "🌐 Remote"])
+    lines = message["embeds"][0]["description"].splitlines()
+    assert lines[0] == "📍 Remote US · 🌐 Remote"
+    assert "🌐 Remote" not in lines[1:]
