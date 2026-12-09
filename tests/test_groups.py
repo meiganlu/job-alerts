@@ -4,6 +4,7 @@ import pytest
 from jobalerts.rules import ANALYST, CUSTOMER, PROJECT, QA, SWE, group_tag
 
 LABELED = [
+    ('Field Quality Engineer (Customer Warranty)', QA),
     ('Solutions Engineer', CUSTOMER),
     ('Associate Field Application Engineer', CUSTOMER),
     ('Field Engineer (Grok Bot), Commercial', CUSTOMER),

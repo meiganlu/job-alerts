@@ -80,3 +80,24 @@ def test_up_to_is_a_ceiling():
 def test_years_as_a_role():
     assert obvious_years_required("You are an operator. 3 to 5+ years as an all-source or open-source analyst.")[0] == 3
     assert obvious_years_required("- 3+ years supporting enterprise customers")[0] == 3
+
+
+
+def test_requirements_from_your_december_alerts():
+    # Decagon: requirements under an unrecognized heading, before "Even better if you have"
+    assert obvious_years_required("What you'll need\n2+ years of experience in data science, analytics engineering.\n"
+                                  "Even better if you have\nExperience with AI tools.", 2)[0] == 2
+    # HexArmor: "Bachelors Degree preferred" is an item, not a Preferred heading
+    assert obvious_years_required("EDUCATION AND EXPERIENCE\nBachelors Degree preferred\n"
+                                  "2+ years of experience in professional setting", 2)[0] == 2
+    # Unlimited Technology: brackets around the number
+    assert obvious_years_required("[8+] years of experience in electronic security integration")[0] == 8
+    # Ophelia: years without the word "experience"
+    assert obvious_years_required("Statistical & ML depth: 3-5+ years of applied data science")[0] == 3
+    # Lone Wolf and Beghou: "2 to 3 years" / "2 to 4 years'"
+    assert obvious_years_required("2 to 3 years of experience in instructional design", 2)[0] == 2
+    assert obvious_years_required("Bachelor's or Master's degree with 2 to 4 years' professional experience, "
+                                  "or PhD.", 2)[0] == 2
+    # Company intro is still ignored
+    assert obvious_years_required("With over 20 years of experience serving customers, Acme leads.\n"
+                                  "Requirements\n- Python") is None

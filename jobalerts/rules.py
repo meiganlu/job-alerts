@@ -68,10 +68,10 @@ def _snippet(pattern: re.Pattern, text: str) -> str | None:
 # Tuned on the roles you labeled in your Job Search Tracker.
 CUSTOMER, QA, SWE, PROJECT, ANALYST = "🤝 Customer-facing", "🧪 QA/Test", "💻 SWE", "📋 Project", "📊 Analyst"
 _GROUPS = [
+    (QA, r"\bqa\b|quality|assurance|\btest|sdet|validation|yield|sustainment|tooling|release engineer"),
     (CUSTOMER, r"sales|pre-sales|solutions?\b[ /]*(engineer|consultant|architect|software)|business development|"
                r"forward deploy|deployed engineer|deployment|field engineer|field application|technical support|"
                r"implementation|customer|account manager|integration engineer|professional services"),
-    (QA, r"\bqa\b|quality|assurance|\btest|sdet|validation|yield|sustainment|tooling|release engineer"),
     (PROJECT, r"project"),
     (ANALYST, r"analyst|analytics"),
     (SWE, r"software engineer|software developer|full[- ]?stack|python|backend|back-end|frontend|front-end|"

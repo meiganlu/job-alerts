@@ -29,7 +29,8 @@ _ABOUT_CANDIDATE = re.compile(r"\b(you|your|candidates?|applicants?|requir\w*|mi
 
 def normalize_numbers(text: str) -> str:
     """'five (5) years' → '5 years', 'three years' → '3 years', '1–3 years' → '1-3 years'."""
-    text = _DASHES.sub("-", text)  # "1–3 years" (en dash) must read as a range, not "3 years"
+    text = _DASHES.sub("-", text)
+    text = re.sub(r"\[(\d{1,2}\+?)\]", r"\1", text)  # "[8+] years" → "8+ years"  # "1–3 years" (en dash) must read as a range, not "3 years"
     text = _WORD_NUMBER.sub(lambda match: str(_NUMBER_WORDS[match.group(1).lower()]), text)
     return _PAREN_REPEAT.sub(r"\1", text)
 
@@ -37,8 +38,10 @@ def normalize_numbers(text: str) -> str:
 def _looks_like_heading(line: str) -> bool:
     """'Preferred Qualifications', 'Nice to have:' — short, no period, no numbers.
     A short bullet like '4+ years of experience, preferably in fintech' is not a heading."""
+    # "Bachelors Degree preferred" is a soft item, not a "Preferred…" section heading
+    item = re.search(r"\S\s+(preferred|required|desired|a plus)$", line, re.IGNORECASE)
     return (0 < len(line) < 60 and not line.endswith(".") and len(line.split()) <= 6
-            and not re.search(r"\d", line))
+            and not re.search(r"\d", line) and not item)
 
 
 def _section_sentences(description: str):
@@ -49,7 +52,7 @@ def _section_sentences(description: str):
         if _looks_like_heading(stripped):
             if _SOFT.search(stripped):
                 in_preferred = True
-            elif _REQUIRED_HEADING.search(stripped):
+            else:  # any other heading ("Requirements", "Education and Experience") starts a non-preferred section
                 in_preferred = False
         section_soft = in_preferred and not _HARD.search(stripped)
         for sentence in re.split(r"(?<=[.!?;])\s+", stripped):
@@ -94,13 +97,32 @@ def _required_years(sentence: str, matches: list) -> int:
 def _about_experience(sentence: str) -> bool:
     if "experience" in sentence.lower() or re.search(r"\byoe\b", sentence, re.IGNORECASE):
         return True
+    # "3-5+ years of applied data science": a "+" or a range marks a requirement, unless it's about school or age
+    if re.search(r"\d\s*(\+|-\s*\d|to\s+\d)[^.]{0,6}\b(years?|yrs?)\b", sentence, re.IGNORECASE) \
+            and not _EDUCATION.search(sentence) and not re.search(r"\bage\b|\bold\b", sentence, re.IGNORECASE):
+        return True
     return bool(_YEARS_AT_WORK.search(sentence)) and not _EDUCATION.search(sentence)
 
 
+# Signs a sentence is about the candidate, not the company: "2+ years", "1-3 years", "you", "required"…
+_CANDIDATE_SIGN = re.compile(r"\d\s*\+|\d\s*(-|to)\s*\d|\b(you|your|candidates?|requir\w*|minimum|at least|must)\b",
+                             re.IGNORECASE)
+
+
 def _years(description: str, minimum: int, want_soft: bool) -> tuple[int, str] | None:
-    for sentence, section_soft in _section_sentences(qualifications_part(description)):
+    # Read the whole posting. Before the first qualifications heading, a sentence also needs a sign it's
+    # about the candidate, so a company intro ("20 years of experience serving customers") isn't read
+    # as a requirement. (Cutting the intro off entirely dropped real requirements when a posting's
+    # requirements heading wasn't recognized.)
+    intro_length = len(description) - len(qualifications_part(description))
+    position = 0
+    for sentence, section_soft in _section_sentences(description):
+        in_intro = position < intro_length
+        position = description.find(sentence[:40], position) + len(sentence) if sentence[:40] in description else position
         matches = list(_YEARS.finditer(sentence))
         if not matches or not _about_experience(sentence):
+            continue
+        if in_intro and not _CANDIDATE_SIGN.search(sentence):
             continue
         if _years_soft(sentence, section_soft, matches[0].start()) != want_soft:
             continue
